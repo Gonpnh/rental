@@ -41,6 +41,18 @@ def test_java() -> None:
 
 def test_python() -> None:
     run([sys.executable, "-m", "pytest"], cwd=PRICING_SERVICE)
+    run(
+        [
+            sys.executable,
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "tests",
+            "-p",
+            "test_course.py",
+        ]
+    )
 
 
 def test() -> None:
@@ -53,7 +65,7 @@ def lint_java() -> None:
 
 
 def lint_python() -> None:
-    targets = ["app", "tests", "../../scripts/course.py", "../../tests/integration"]
+    targets = ["app", "tests", "../../scripts/course.py", "../../tests"]
     run([sys.executable, "-m", "ruff", "check", *targets], cwd=PRICING_SERVICE)
     run(
         [sys.executable, "-m", "ruff", "format", "--check", "app", "tests"],
@@ -130,7 +142,10 @@ def wait_for(url: str, *, timeout_seconds: int = 45) -> None:
                 if 200 <= response.status < 300:
                     print(f"OK {url}")
                     return
-        except (URLError, TimeoutError) as error:
+        # A process can accept a TCP connection just before its HTTP server is
+        # ready and reset that connection while it finishes starting. Treat
+        # every transport-level OS error as transient until the deadline.
+        except OSError as error:
             last_error = error
         time.sleep(1)
 
