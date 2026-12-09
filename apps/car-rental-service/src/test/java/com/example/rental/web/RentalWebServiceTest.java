@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.example.rental.entity.Car;
 import com.example.rental.entity.CarCategory;
+import com.example.rental.pricing.PricingClient;
 import com.example.rental.service.RentalService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -34,6 +35,9 @@ class RentalWebServiceTest {
 
     @MockitoBean
     private RentalService rentalService;
+
+    @MockitoBean
+    private PricingClient pricingClient;
 
     @Autowired
     private ObjectMapper objectMapper;

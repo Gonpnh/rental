@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.rental.entity.Car;
+import com.example.rental.pricing.PricingClient;
+import com.example.rental.pricing.Quote;
 import com.example.rental.service.RentalService;
 
 /**
@@ -27,6 +29,9 @@ public class RentalWebService {
 
     @Autowired
     private RentalService rentalService;
+
+    @Autowired
+    private PricingClient pricingClient;
 
     @GetMapping
     public ResponseEntity<List<Car>> getAllCars() {
@@ -40,6 +45,24 @@ public class RentalWebService {
             return ResponseEntity.ok(car.get());
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/{plateNumber}/quote")
+    public ResponseEntity<Quote> getQuote(
+            @PathVariable String plateNumber,
+            @RequestParam int days) {
+        if (days < 1) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Optional<Car> car = rentalService.getCarByPlate(plateNumber);
+        if (!car.isPresent()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // PricingUnavailableException -> 503 via @ResponseStatus
+        Quote quote = pricingClient.createQuote(car.get().getCategory().getApiValue(), days);
+        return ResponseEntity.ok(quote);
     }
 
     @PutMapping("/{plateNumber}")
