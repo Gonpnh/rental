@@ -12,13 +12,14 @@ import shutil
 import subprocess
 import sys
 import time
-from urllib.error import URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
 CAR_SERVICE = ROOT / "apps" / "car-rental-service"
 PRICING_SERVICE = ROOT / "apps" / "pricing-service"
+INTEGRATION_TESTS = ROOT / "tests" / "integration"
 WORKFLOWS = ROOT / ".github" / "workflows"
 
 ACTION_SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -125,7 +126,8 @@ def wait_for(url: str, *, timeout_seconds: int = 45) -> None:
                 if 200 <= response.status < 300:
                     print(f"OK {url}")
                     return
-        except (URLError, TimeoutError) as error:
+        except OSError as error:
+            # URLError, timeout ou connexion fermee pendant le demarrage : on reessaie
             last_error = error
         time.sleep(1)
 
@@ -147,6 +149,53 @@ def smoke() -> None:
     if quote.get("total") != 120.0 or quote.get("currency") != "EUR":
         raise RuntimeError(f"Unexpected pricing response: {quote}")
     print("OK pricing quote")
+
+
+QUOTE_URL = "http://localhost:8080/cars/ABC123/quote?days=3"
+
+
+def wait_for_services() -> None:
+    wait_for("http://localhost:8080/health")
+    wait_for("http://localhost:8000/health")
+
+
+def integration() -> None:
+    wait_for_services()
+    run([sys.executable, "-m", "unittest", "discover", "-s", str(INTEGRATION_TESTS), "-v"])
+
+
+def degraded(*, timeout_seconds: int = 30) -> None:
+    """Avec pricing-service arrete, le devis doit repondre 503 (pas de tarif par defaut)."""
+    wait_for("http://localhost:8080/health")
+    deadline = time.monotonic() + timeout_seconds
+    last_status: int | str = "none"
+
+    while time.monotonic() < deadline:
+        try:
+            with urlopen(QUOTE_URL, timeout=10) as response:
+                last_status = response.status
+        except HTTPError as error:
+            last_status = error.code
+            if error.code == 503:
+                print(f"OK degraded: {QUOTE_URL} -> 503")
+                return
+        except OSError as error:
+            last_status = str(error)
+        time.sleep(1)
+
+    raise RuntimeError(f"Expected HTTP 503 from {QUOTE_URL}, last status: {last_status}")
+
+
+def compose_test() -> None:
+    require_command("docker")
+    try:
+        run(["docker", "compose", "up", "--build", "--detach", "--wait"])
+        integration()
+        run(["docker", "compose", "stop", "pricing-service"])
+        degraded()
+    finally:
+        # toujours nettoyer, meme si un scenario echoue
+        run(["docker", "compose", "down"])
 
 
 def require_command(command: str) -> None:
@@ -190,6 +239,9 @@ def main() -> int:
             "compose-up",
             "compose-down",
             "smoke",
+            "integration",
+            "degraded",
+            "compose-test",
         ],
     )
     args = parser.parse_args()
@@ -207,6 +259,9 @@ def main() -> int:
         "compose-up": compose_up,
         "compose-down": compose_down,
         "smoke": smoke,
+        "integration": integration,
+        "degraded": degraded,
+        "compose-test": compose_test,
     }
 
     try:
