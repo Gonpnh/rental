@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.example.rental.entity.Car;
 import com.example.rental.entity.CarCategory;
 import com.example.rental.pricing.PricingClient;
+import com.example.rental.pricing.PricingUnavailableException;
+import com.example.rental.pricing.Quote;
 import com.example.rental.service.RentalService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -217,5 +220,54 @@ class RentalWebServiceTest {
                 .andExpect(status().isBadRequest());
 
         verify(rentalService, times(1)).getCarByPlate("ABC123");
+    }
+
+    // ============ GET /cars/{plateNumber}/quote ============
+
+    @Test
+    void testGetQuote_Success() throws Exception {
+        when(rentalService.getCarByPlate("ABC123")).thenReturn(Optional.of(car1));
+        when(pricingClient.createQuote("economy", 3)).thenReturn(
+                new Quote("economy", 3, new BigDecimal("40.0"), new BigDecimal("120.0"), "EUR"));
+
+        mockMvc.perform(get("/cars/ABC123/quote").param("days", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.category", equalTo("economy")))
+                .andExpect(jsonPath("$.days", equalTo(3)))
+                .andExpect(jsonPath("$.daily_rate", equalTo(40.0)))
+                .andExpect(jsonPath("$.total", equalTo(120.0)))
+                .andExpect(jsonPath("$.currency", equalTo("EUR")));
+
+        verify(pricingClient, times(1)).createQuote("economy", 3);
+    }
+
+    @Test
+    void testGetQuote_InvalidDuration() throws Exception {
+        mockMvc.perform(get("/cars/ABC123/quote").param("days", "0"))
+                .andExpect(status().isBadRequest());
+
+        // duree invalide : ni recherche de voiture ni appel au service Python
+        verify(rentalService, never()).getCarByPlate(anyString());
+        verify(pricingClient, never()).createQuote(anyString(), anyInt());
+    }
+
+    @Test
+    void testGetQuote_UnknownCar() throws Exception {
+        when(rentalService.getCarByPlate("ZZZ999")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/cars/ZZZ999/quote").param("days", "3"))
+                .andExpect(status().isNotFound());
+
+        verify(pricingClient, never()).createQuote(anyString(), anyInt());
+    }
+
+    @Test
+    void testGetQuote_PricingUnavailable() throws Exception {
+        when(rentalService.getCarByPlate("ABC123")).thenReturn(Optional.of(car1));
+        when(pricingClient.createQuote("economy", 3))
+                .thenThrow(new PricingUnavailableException("Pricing service unavailable", null));
+
+        mockMvc.perform(get("/cars/ABC123/quote").param("days", "3"))
+                .andExpect(status().isServiceUnavailable());
     }
 }
