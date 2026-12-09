@@ -31,6 +31,8 @@ class InterServiceTest(unittest.TestCase):
         quote = json.loads(body)
         self.assertEqual(quote["category"], "economy")
         self.assertEqual(quote["days"], 3)
+        # champ piege du contrat : un mauvais mapping donne null sans aucune erreur
+        self.assertEqual(quote["daily_rate"], 40.0)
         self.assertEqual(quote["total"], 120.0)
         self.assertEqual(quote["currency"], "EUR")
 
