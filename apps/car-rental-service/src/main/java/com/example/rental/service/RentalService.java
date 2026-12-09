@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import com.example.rental.entity.Car;
+import com.example.rental.entity.CarCategory;
 
 @Service
 public class RentalService {
@@ -15,9 +16,9 @@ public class RentalService {
 
     public RentalService() {
         // Initialize with some sample cars
-        cars.add(new Car("ABC123", "Toyota"));
-        cars.add(new Car("XYZ789", "Honda"));
-        cars.add(new Car("DEF456", "BMW"));
+        cars.add(new Car("ABC123", "Toyota", CarCategory.ECONOMY));
+        cars.add(new Car("XYZ789", "Honda", CarCategory.STANDARD));
+        cars.add(new Car("DEF456", "BMW", CarCategory.PREMIUM));
     }
 
     public List<Car> getAllCars() {

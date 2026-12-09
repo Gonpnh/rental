@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.example.rental.entity.Car;
+import com.example.rental.entity.CarCategory;
 
 /**
  * Tests for RentalService Business Logic
@@ -127,7 +128,7 @@ class RentalServiceTest {
     @Test
     @DisplayName("Should add a new car to the service")
     void testAddCar() {
-        Car newCar = new Car("NEW999", "Tesla");
+        Car newCar = new Car("NEW999", "Tesla", CarCategory.PREMIUM);
         rentalService.addCar(newCar);
 
         Optional<Car> retrievedCar = rentalService.getCarByPlate("NEW999");

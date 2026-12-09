@@ -17,7 +17,7 @@ class CarTest {
 
     @BeforeEach
     void setUp() {
-        car = new Car("ABC123", "Toyota");
+        car = new Car("ABC123", "Toyota", CarCategory.ECONOMY);
     }
 
     // ============ Constructor ============
@@ -27,6 +27,7 @@ class CarTest {
     void testCarConstructor() {
         assertEquals("ABC123", car.getPlate());
         assertEquals("Toyota", car.getBrand());
+        assertEquals(CarCategory.ECONOMY, car.getCategory());
         assertFalse(car.isRented());
     }
 
@@ -37,6 +38,7 @@ class CarTest {
 
         assertNull(defaultCar.getPlate());
         assertNull(defaultCar.getBrand());
+        assertNull(defaultCar.getCategory());
         assertFalse(defaultCar.isRented());
     }
 
@@ -59,6 +61,14 @@ class CarTest {
     }
 
     @Test
+    @DisplayName("Should get and set category")
+    void testCategoryGetterSetter() {
+        car.setCategory(CarCategory.PREMIUM);
+
+        assertEquals(CarCategory.PREMIUM, car.getCategory());
+    }
+
+    @Test
     @DisplayName("Should get and set rented status")
     void testRentedGetterSetter() {
         assertFalse(car.isRented());
@@ -75,7 +85,7 @@ class CarTest {
     @Test
     @DisplayName("Car should start in not-rented state")
     void testInitialState() {
-        Car newCar = new Car("DEF456", "BMW");
+        Car newCar = new Car("DEF456", "BMW", CarCategory.PREMIUM);
 
         assertFalse(newCar.isRented());
     }
@@ -121,8 +131,8 @@ class CarTest {
     @Test
     @DisplayName("Should create independent car instances")
     void testCarIndependence() {
-        Car car1 = new Car("ABC123", "Toyota");
-        Car car2 = new Car("XYZ789", "Honda");
+        Car car1 = new Car("ABC123", "Toyota", CarCategory.ECONOMY);
+        Car car2 = new Car("XYZ789", "Honda", CarCategory.STANDARD);
 
         car1.setRented(true);
 
