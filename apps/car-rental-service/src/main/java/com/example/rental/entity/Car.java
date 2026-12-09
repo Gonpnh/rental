@@ -4,13 +4,15 @@ public class Car {
 
     private String plate;
     private String brand;
+    private CarCategory category;
     private boolean rented;
 
     public Car() {}
 
-    public Car(String plate, String brand) {
+    public Car(String plate, String brand, CarCategory category) {
         this.plate = plate;
         this.brand = brand;
+        this.category = category;
         this.rented = false;
     }
 
@@ -28,6 +30,14 @@ public class Car {
 
     public void setBrand(String brand) {
         this.brand = brand;
+    }
+
+    public CarCategory getCategory() {
+        return category;
+    }
+
+    public void setCategory(CarCategory category) {
+        this.category = category;
     }
 
     public boolean isRented() {

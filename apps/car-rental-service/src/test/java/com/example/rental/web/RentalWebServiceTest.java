@@ -18,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.example.rental.entity.Car;
+import com.example.rental.entity.CarCategory;
 import com.example.rental.service.RentalService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -43,8 +44,8 @@ class RentalWebServiceTest {
 
     @BeforeEach
     void setUp() {
-        car1 = new Car("ABC123", "Toyota");
-        car2 = new Car("XYZ789", "Honda");
+        car1 = new Car("ABC123", "Toyota", CarCategory.ECONOMY);
+        car2 = new Car("XYZ789", "Honda", CarCategory.STANDARD);
         cars = Arrays.asList(car1, car2);
     }
 
